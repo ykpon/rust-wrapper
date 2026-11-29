@@ -28,3 +28,35 @@ jobs:
           path: wrapper-linux-amd64.tar.gz
           archive: false
           if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && !github.event.deleted
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: publish-linux-release
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: wrapper-linux-amd64.tar.gz
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          head=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            exit 0
+          fi
+
+          tar -xzf wrapper-linux-amd64.tar.gz wrapper
+          tag="build-${GITHUB_SHA:0:12}"
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == false ]]; then exit 0; fi
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "$tag" --notes ""
+          fi
+          gh release upload "$tag" wrapper --clobber
+          gh release edit "$tag" --draft=false --latest

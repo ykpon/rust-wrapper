@@ -19,6 +19,8 @@ Uses the following environment variables for configuration:
 
 ## Usage
 
+[Download the Linux x86-64 binary](https://github.com/ykpon/rust-wrapper/releases/latest/download/wrapper), then run `chmod +x wrapper`.
+
 After setting the appropriate environment variables, you can start the program with your Rust server executable and any server parameters.
 
 ## Note
