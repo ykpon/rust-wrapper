@@ -1,0 +1,30 @@
+name: Build Linux binary
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+
+      - name: Build linux/amd64
+        env:
+          CGO_ENABLED: '0'
+          GOOS: linux
+          GOARCH: amd64
+        run: |
+          go build -trimpath -ldflags='-s -w' -o wrapper .
+          tar -czf wrapper-linux-amd64.tar.gz wrapper
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: wrapper-linux-amd64.tar.gz
+          archive: false
+          if-no-files-found: error
